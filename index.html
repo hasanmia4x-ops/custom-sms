@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pai2Pai | Ultimate Version</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap');
+        body { font-family: 'Hind Siliguri', sans-serif; background: #020617; color: white; margin: 0; }
+        .glass { background: rgba(30, 41, 59, 0.4); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.05); }
+        .hidden { display: none; }
+        .nav-active { color: #3b82f6; position: relative; }
+        .nav-active::after { content: ''; position: absolute; bottom: -5px; width: 5px; height: 5px; background: #3b82f6; border-radius: 50%; }
+        input, textarea { background: #0f172a !important; border: 1px solid #1e293b !important; color: white !important; }
+        #loader { background: #020617; position: fixed; inset: 0; z-index: 999; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .spinner { width: 40px; height: 40px; border: 4px solid #1e293b; border-top: 4px solid #3b82f6; border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="pb-24">
+
+    <div id="loader">
+        <div class="spinner mb-4"></div>
+        <h1 class="text-xl font-bold tracking-widest text-blue-500">CUSTOM SMS BD</h1>
+    </div>
+
+    <div id="auth-screen" class="min-h-screen flex items-center justify-center p-6 hidden">
+        <div class="glass w-full max-w-sm p-8 rounded-[2.5rem] shadow-2xl">
+            <h2 id="auth-title" class="text-2xl font-bold text-center mb-8 text-blue-500">স্বাগতম</h2>
+            <div id="signup-fields" class="space-y-3 hidden">
+                <input id="s-name" type="text" placeholder="পুরো নাম" class="w-full p-4 rounded-2xl outline-none text-sm">
+                <input id="s-phone" type="number" placeholder="ফোন নাম্বার (১১ সংখ্যা)" class="w-full p-4 rounded-2xl outline-none text-sm">
+            </div>
+            <div class="space-y-4 mt-4">
+                <input id="a-gmail" type="email" placeholder="ইমেইল (Gmail)" class="w-full p-4 rounded-2xl outline-none text-sm">
+                <input id="a-pass" type="password" placeholder="পাসওয়ার্ড (৮+ সংখ্যা ও অক্ষর)" class="w-full p-4 rounded-2xl outline-none text-sm">
+                <button onclick="handleAuth()" id="auth-btn" class="w-full bg-blue-600 py-4 rounded-2xl font-bold transition-all active:scale-95">প্রবেশ করুন</button>
+                <p class="text-center text-sm text-gray-400 mt-4">একাউন্ট নেই? <span onclick="toggleAuthMode()" class="text-blue-400 cursor-pointer font-bold">রেজিস্ট্রেশন</span></p>
+            </div>
+        </div>
+    </div>
+
+    <div id="main-app" class="hidden">
+        <header class="p-6 flex justify-between items-center sticky top-0 bg-[#020617]/90 backdrop-blur-xl z-50">
+            <h1 class="text-xl font-bold text-blue-500">CUSTOM SMS BD</h1>
+            <div class="bg-blue-600/10 border border-blue-500/20 px-4 py-1.5 rounded-full font-bold text-blue-400 text-sm">
+                ৳ <span id="top-bal">0</span>
+            </div>
+        </header>
+
+        <section id="page-home" class="p-5">
+            <div class="glass p-6 rounded-3xl space-y-4">
+                <h3 class="font-bold flex items-center gap-2 text-sm"><i class="fa-solid fa-paper-plane text-blue-500"></i> কাস্টম SMS পাঠান (৳ ৫)</h3>
+                <input id="sms-num" type="number" placeholder="১১ সংখ্যার নাম্বার" class="w-full p-4 rounded-2xl outline-none">
+                <textarea id="sms-msg" rows="4" placeholder="মেসেজ লিখুন..." class="w-full p-4 rounded-2xl outline-none"></textarea>
+                <button id="send-btn" onclick="sendSms()" class="w-full bg-blue-600 py-4 rounded-2xl font-bold shadow-lg shadow-blue-600/20">মেসেজ পাঠান</button>
+                <div id="status" class="text-center text-xs font-bold mt-2"></div>
+            </div>
+        </section>
+
+        <section id="page-history" class="p-5 hidden space-y-4">
+            <h2 class="text-xl font-bold">লেনদেন ইতিহাস</h2>
+            <div id="history-list" class="space-y-3"></div>
+        </section>
+
+        <section id="page-profile" class="p-5 hidden space-y-6">
+            <div class="glass p-8 rounded-[2.5rem] text-center">
+                <div class="w-16 h-16 bg-blue-600/20 text-blue-500 rounded-full mx-auto mb-4 flex items-center justify-center text-2xl border border-blue-500/30">
+                    <i class="fa-solid fa-user"></i>
+                </div>
+                <h2 id="prof-name" class="font-bold">ইউজার</h2>
+                <p id="prof-gmail" class="text-gray-500 text-xs">email@gmail.com</p>
+            </div>
+
+            <div class="space-y-3">
+                <div onclick="showGlobalNotice()" class="glass p-5 rounded-2xl flex items-center justify-between border-l-4 border-yellow-500 cursor-pointer">
+                    <span class="font-bold text-sm">📢 অ্যাডমিন নোটিশ</span>
+                    <i class="fa-solid fa-chevron-right text-xs text-gray-500"></i>
+                </div>
+                <div onclick="showRedeem()" class="glass p-5 rounded-2xl flex items-center justify-between border-l-4 border-emerald-500 cursor-pointer">
+                    <span class="font-bold text-sm">🎁 রিডিম কোড</span>
+                    <i class="fa-solid fa-chevron-right text-xs text-gray-500"></i>
+                </div>
+                <div onclick="claimBonus()" class="glass p-5 rounded-2xl flex items-center justify-between border-l-4 border-blue-500 cursor-pointer">
+                    <span class="font-bold text-sm">💰 ডেইলি বোনাস (৳ ২০)</span>
+                    <i class="fa-solid fa-coins text-yellow-500 text-sm"></i>
+                </div>
+                <div onclick="changePassTool()" class="glass p-5 rounded-2xl flex items-center justify-between border-l-4 border-red-500 cursor-pointer">
+                    <span class="font-bold text-sm">🔑 পাসওয়ার্ড পরিবর্তন</span>
+                    <i class="fa-solid fa-lock text-sm text-gray-500"></i>
+                </div>
+            </div>
+
+            <button onclick="logout()" class="w-full text-red-500 font-bold py-4">লগ আউট</button>
+        </section>
+
+        <nav class="fixed bottom-0 left-0 right-0 glass p-4 flex justify-around items-center z-[100] border-t border-white/5">
+            <button onclick="switchPage('home', this)" class="nav-item nav-active flex flex-col items-center gap-1">
+                <i class="fa-solid fa-house"></i><span class="text-[10px]">হোম</span>
+            </button>
+            <button onclick="switchPage('history', this)" class="nav-item flex flex-col items-center gap-1 text-gray-500">
+                <i class="fa-solid fa-clock"></i><span class="text-[10px]">হিস্ট্রি</span>
+            </button>
+            <button onclick="switchPage('profile', this)" class="nav-item flex flex-col items-center gap-1 text-gray-500">
+                <i class="fa-solid fa-user-gear"></i><span class="text-[10px]">সেটিংস</span>
+            </button>
+        </nav>
+    </div>
+
+    <script>
+        const API_URL = "http://server.pai2pai.com:5109/api/Auth/sendOtp";
+        const COOLDOWN = 60000;
+        
+        let lastUsed = {}; 
+        let currentUser = JSON.parse(localStorage.getItem('currentUser'));
+        let isSignUp = false;
+
+        window.onload = () => {
+            setTimeout(() => {
+                document.getElementById('loader').style.display = 'none';
+                if(currentUser) { showApp(); }
+                else { document.getElementById('auth-screen').classList.remove('hidden'); }
+            }, 1500);
+        };
+
+        function toggleAuthMode() {
+            isSignUp = !isSignUp;
+            document.getElementById('signup-fields').classList.toggle('hidden');
+            document.getElementById('auth-title').innerText = isSignUp ? "নতুন রেজিস্ট্রেশন" : "লগইন";
+        }
+
+        // --- Registration & Login Validation ---
+        function handleAuth() {
+            const gmail = document.getElementById('a-gmail').value.trim();
+            const pass = document.getElementById('a-pass').value.trim();
+            let users = JSON.parse(localStorage.getItem('users') || "[]");
+
+            // ভ্যালিডেশন: জিমেইল ফরম্যাট
+            if(!gmail.includes("@gmail.com")) return alert("সঠিক তথ্য দিন!");
+            
+            // ভ্যালিডেশন: পাসওয়ার্ড (৮ ডিজিট, ইংলিশ অক্ষর এবং সংখ্যা)
+            const passRegex = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,}$/;
+            if(!passRegex.test(pass)) return alert("পাসওয়ার্ড কমপক্ষে ৮ সংখ্যার এবং এতে ইংরেজি অক্ষর ও সংখ্যা থাকতে হবে!");
+
+            if(isSignUp) {
+                const name = document.getElementById('s-name').value.trim();
+                const phone = document.getElementById('s-phone').value.trim();
+
+                if(!name || phone.length !== 11) return alert("নাম এবং ১১ সংখ্যার ফোন নাম্বার দিন!");
+                
+                // ডুপ্লিকেট তথ্য চেক
+                const duplicate = users.find(u => u.gmail === gmail || u.phone === phone);
+                if(duplicate) return alert("এই Gmail বা ফোন নাম্বার দিয়ে অলরেডি একাউন্ট আছে!");
+
+                const newUser = { name, phone, gmail, pass, balance: 10, history: [], lastBonus: 0 };
+                users.push(newUser);
+                localStorage.setItem('users', JSON.stringify(users));
+                currentUser = newUser;
+            } else {
+                const u = users.find(x => x.gmail === gmail && x.pass === pass);
+                if(!u) return alert("ভুল তথ্য অথবা একাউন্ট নেই!");
+                currentUser = u;
+            }
+            localStorage.setItem('currentUser', JSON.stringify(currentUser));
+            location.reload();
+        }
+
+        function showApp() {
+            document.getElementById('auth-screen').classList.add('hidden');
+            document.getElementById('main-app').classList.remove('hidden');
+            updateUI();
+        }
+
+        function updateUI() {
+            document.getElementById('top-bal').innerText = currentUser.balance;
+            document.getElementById('prof-name').innerText = currentUser.name;
+            document.getElementById('prof-gmail').innerText = currentUser.gmail;
+            renderHistory();
+        }
+
+        function syncData() {
+            let users = JSON.parse(localStorage.getItem('users'));
+            const idx = users.findIndex(u => u.gmail === currentUser.gmail);
+            users[idx] = currentUser;
+            localStorage.setItem('users', JSON.stringify(users));
+            localStorage.setItem('currentUser', JSON.stringify(currentUser));
+            updateUI();
+        }
+
+        // --- ২৪ ঘণ্টা বোনাস সিস্টেম ---
+        function claimBonus() {
+            const now = Date.now();
+            const oneDay = 24 * 60 * 60 * 1000;
+
+            if (now - currentUser.lastBonus < oneDay) {
+                const timeLeft = Math.ceil((oneDay - (now - currentUser.lastBonus)) / (1000 * 60 * 60));
+                return alert(`আপনি বোনাস নিয়েছেন! আবার ${timeLeft} ঘণ্টা পর চেষ্টা করুন।`);
+            }
+
+            currentUser.balance += 20;
+            currentUser.lastBonus = now;
+            currentUser.history.unshift({ t: 'Daily Bonus', d: 'Claimed ৳20', a: 20, date: new Date().toLocaleTimeString() });
+            syncData();
+            alert("축 অভিনন্দন! ২০ টাকা বোনাস পেয়েছেন।");
+        }
+
+        // --- পাসওয়ার্ড পরিবর্তন ---
+        function changePassTool() {
+            const oldP = prompt("বর্তমান পাসওয়ার্ড দিন:");
+            if(oldP !== currentUser.pass) return alert("ভুল পাসওয়ার্ড!");
+            
+            const newP = prompt("নতুন পাসওয়ার্ড দিন (৮ সংখ্যা ও অক্ষর):");
+            const passRegex = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,}$/;
+            
+            if(!passRegex.test(newP)) return alert("শর্ত মানা হয়নি! পাসওয়ার্ড পরিবর্তন হয়নি।");
+            
+            currentUser.pass = newP;
+            syncData();
+            alert("সফল! পাসওয়ার্ড পরিবর্তন হয়েছে।");
+        }
+
+        // --- SMS Sender Logic ---
+        async function sendSms() {
+            if (currentUser.balance < 5) return alert("ব্যালেন্স নেই!");
+
+            const number = document.getElementById('sms-num').value.trim();
+            const msg = document.getElementById('sms-msg').value.trim();
+            const statusBox = document.getElementById('status');
+
+            if (!/^[0-9]{11}$/.test(number)) return alert("সঠিক নাম্বার দিন!");
+
+            let now = Date.now();
+            if (lastUsed[number] && (now - lastUsed[number] < COOLDOWN)) {
+                let left = Math.ceil((COOLDOWN - (now - lastUsed[number])) / 1000);
+                return alert(`অপেক্ষা করুন ${left} সেকেন্ড`);
+            }
+
+            statusBox.innerHTML = "<span class='text-blue-400'>⏳ পাঠানো হচ্ছে...</span>";
+            
+            let payloadMsg = `🤲 আসসালামু আলাইকুম\n🌸 স্বাগতম\n📩 মেসেজ: ${msg}\n✨ Powered by HASAN`;
+
+            try {
+                await fetch(API_URL, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ phoneNumber: "88" + number, signature: payloadMsg, otpType: 1 })
+                });
+                
+                lastUsed[number] = Date.now();
+                currentUser.balance -= 5;
+                currentUser.history.unshift({ t: 'SMS Sent', d: number, a: -5, date: new Date().toLocaleTimeString() });
+
+                syncData();
+                statusBox.innerHTML = "<span class='text-green-500'>✅ SMS Sent</span>";
+                alert("মেসেজ চলে গেছে!");
+            } catch (err) {
+                statusBox.innerHTML = "<span class='text-red-500'>❌ ব্যর্থ হয়েছে</span>";
+            }
+        }
+
+        function renderHistory() {
+            const h = document.getElementById('history-list');
+            h.innerHTML = currentUser.history.map(x => `
+                <div class="glass p-4 rounded-2xl flex justify-between items-center border-l-2 ${x.a > 0 ? 'border-emerald-500':'border-blue-500'}">
+                    <div><p class="font-bold text-sm">${x.t}</p><p class="text-[10px] text-gray-500">${x.d}</p></div>
+                    <div class="font-bold ${x.a > 0 ? 'text-emerald-500':'text-blue-400'}">${x.a > 0 ? '+':''}${x.a}</div>
+                </div>
+            `).join('') || '<p class="text-center py-10 text-gray-600 text-sm">ইতিহাস নেই</p>';
+        }
+
+        function switchPage(p, btn) {
+            document.querySelectorAll('section').forEach(s => s.classList.add('hidden'));
+            document.getElementById('page-'+p).classList.remove('hidden');
+            document.querySelectorAll('.nav-item').forEach(i => { i.classList.remove('text-blue-500'); i.classList.add('text-gray-500'); });
+            btn.classList.add('text-blue-500'); btn.classList.remove('text-gray-500');
+        }
+
+        function showGlobalNotice() {
+            const n = localStorage.getItem('adm_notice') || "কোনো নোটিশ নেই।";
+            alert("📢 এডমিন নোটিশ: \n" + n);
+        }
+
+        function showRedeem() {
+            const code = prompt("রিডিম কোড দিন:");
+            let codes = JSON.parse(localStorage.getItem('admin_codes') || "{}");
+            if(codes[code]) {
+                const amt = codes[code];
+                currentUser.balance += amt;
+                currentUser.history.unshift({ t:'Redeem', d:code, a:amt, date: new Date().toLocaleTimeString() });
+                delete codes[code];
+                localStorage.setItem('admin_codes', JSON.stringify(codes));
+                syncData();
+                alert(`৳${amt} যোগ হয়েছে!`);
+            } else alert("ভুল কোড!");
+        }
+
+        function logout() { localStorage.removeItem('currentUser'); location.reload(); }
+    </script>
+</body>
+</html>
